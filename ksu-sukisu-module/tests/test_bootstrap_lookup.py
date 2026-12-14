@@ -2,7 +2,7 @@
 import argparse,json,pathlib,shutil,subprocess,tempfile
 p=argparse.ArgumentParser();p.add_argument('--report',type=pathlib.Path);a=p.parse_args()
 root=pathlib.Path(__file__).resolve().parents[1];source=(root/'module/customize.sh').read_text(encoding='utf8')
-start=source.index('    A11Y_SERVICE=\n');end=source.index('    mkdir -p "$APP_FILES"',start);lookup=source[start:end]
+start=source.index('    A11Y_SERVICE=\n');end=source.index('    # A failed read',start);lookup=source[start:end]
 bash=shutil.which('bash');assert bash,'bash required'
 component='li.songe.gkd/com.google.android.accessibility.selecttospeak.SelectToSpeakService';records=[]
 for case,mode,expected_calls,success in [('plain','plain',1,True),('indented-platform-output','indented',1,True),('tab-indented','tab',1,True),('metadata-decoy','decoy',1,True),('settling-two-empty-results','settling',3,True),('missing-service','missing',5,False),('wrong-package','wrong',5,False)]:

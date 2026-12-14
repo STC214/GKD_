@@ -13,7 +13,7 @@ $moduleRoot = Resolve-Path (Join-Path $scriptDir "..")
 $templateDir = Join-Path $moduleRoot "module"
 $repoRoot = Resolve-Path (Join-Path $moduleRoot "..")
 $workDir = Join-Path $moduleRoot "work"
-$stagingDir = Join-Path $workDir "gkd_ksu_sukisu"
+$stagingDir = Join-Path $workDir ("package-" + [guid]::NewGuid().ToString("N"))
 $distDir = Join-Path $moduleRoot "dist"
 if (-not $GlobalBridgeDir) { $GlobalBridgeDir = Join-Path $moduleRoot "global\build" }
 $GlobalBridgeDir = [System.IO.Path]::GetFullPath($GlobalBridgeDir)
@@ -93,6 +93,7 @@ finally { $apkCheck.Dispose() }
 $OutputPath = [System.IO.Path]::GetFullPath($OutputPath)
 $outputParent = Split-Path -Parent $OutputPath
 if ([System.IO.Path]::GetExtension($OutputPath) -ne ".zip") { throw "Module output must use .zip" }
+if (Test-Path -LiteralPath $OutputPath -PathType Container) { throw "Module output must be a file, not a directory: $OutputPath" }
 if ($OutputPath -eq $ApkPath) { throw "Module output must not overwrite APK" }
 foreach ($protectedDir in @($workDir, $templateDir)) {
     $prefix = [System.IO.Path]::GetFullPath($protectedDir).TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
@@ -106,14 +107,13 @@ $expectedWorkDir = [System.IO.Path]::GetFullPath((Join-Path $moduleRoot "work"))
 if ([System.IO.Path]::GetFullPath($workDir) -ne $expectedWorkDir) {
     throw "Unexpected staging cleanup path: $workDir"
 }
-if (Test-Path -LiteralPath $workDir) {
-    if (((Get-Item -LiteralPath $workDir -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 -or
-        @(Get-ChildItem -LiteralPath $workDir -Recurse -Force | Where-Object { ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 }).Count -gt 0) {
-        throw "Staging cleanup rejects reparse points"
-    }
+New-Item -ItemType Directory -Path $workDir -Force | Out-Null
+if (((Get-Item -LiteralPath $workDir -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+    throw "Staging root rejects reparse points"
 }
-Remove-Item -LiteralPath $workDir -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Path $stagingDir | Out-Null
+$temporaryArchive = $null
+try {
 New-Item -ItemType Directory -Path $distDir -Force | Out-Null
 New-Item -ItemType Directory -Path $outputParent -Force | Out-Null
 Copy-Item -Path (Join-Path $templateDir "*") -Destination $stagingDir -Recurse -Force
@@ -143,6 +143,7 @@ if (-not [int]::TryParse($Matches[1], [ref]$moduleVersionCode) -or $moduleVersio
 # Do not destroy the last good bundle if archive creation or verification fails.
 $finalOutputPath = $OutputPath
 $OutputPath = Join-Path $outputParent (([System.IO.Path]::GetFileName($finalOutputPath)) + "." + [guid]::NewGuid().ToString("N") + ".tmp")
+$temporaryArchive = $OutputPath
 
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -222,3 +223,19 @@ Write-Host "Packaged GKD bundle module: $finalOutputPath"
 Write-Host "Bundled APK: common/gkd.apk ($((Get-Item -LiteralPath $ApkPath).Length) bytes)"
 Write-Host "Bundled APK SHA256: $apkSha256"
 Write-Host "Global bridge payloads verified: $($globalHashes.Count)"
+}
+finally {
+    if ($temporaryArchive -and (Test-Path -LiteralPath $temporaryArchive -PathType Leaf)) {
+        Remove-Item -LiteralPath $temporaryArchive -Force
+    }
+    $stage = Get-Item -LiteralPath $stagingDir -Force
+    if ($stage.FullName -eq [IO.Path]::GetFullPath($stagingDir) -and
+        $stage.Parent.FullName -eq $expectedWorkDir -and
+        ($stage.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0 -and
+        @(Get-ChildItem -LiteralPath $stage.FullName -Recurse -Force |
+            Where-Object { ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0 }).Count -eq 0) {
+        Remove-Item -LiteralPath $stage.FullName -Recurse -Force
+    } else {
+        Write-Warning "Leaving unexpected staging path untouched: $stagingDir"
+    }
+}

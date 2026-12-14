@@ -5,16 +5,18 @@ CONFIG="$MODDIR/config.conf"
 LOG="$MODDIR/service.log"
 
 log() {
+  printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$LOG" || return 1
   if [ -f "$LOG" ]; then
     local log_size
     local max_bytes
     max_bytes="$(sanitize_number "${GKD_LOG_MAX_BYTES:-262144}" 262144 4096 10485760)"
     log_size="$(wc -c < "$LOG" 2>/dev/null)"
     if [ "${log_size:-0}" -gt "$max_bytes" ]; then
-      tail -n 1000 "$LOG" > "$LOG.tmp" 2>/dev/null && mv -f "$LOG.tmp" "$LOG"
+      # Keep the newest bytes, including the record just written. Line counts
+      # do not bound byte size when command output contains long records.
+      tail -c "$max_bytes" "$LOG" > "$LOG.tmp" 2>/dev/null && mv -f "$LOG.tmp" "$LOG"
     fi
   fi
-  echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG"
 }
 
 load_config() {

@@ -51,9 +51,6 @@ if [ ! -f "$APP_FILES/store/store.json" ] && [ ! -f "$EXTERNAL_STORE" ]; then
     APP_UID=$(pm list packages -U --user 0 "$GKD_PACKAGE" | awk -v target="package:$GKD_PACKAGE" '
         $1 == target && $2 ~ /^uid:[0-9]+$/ { sub(/^uid:/, "", $2); print $2; exit }')
     case "$APP_UID" in ''|*[!0-9]*) abort "Fresh bootstrap UID lookup failed" ;; esac
-    pm grant --user 0 "$GKD_PACKAGE" android.permission.WRITE_SECURE_SETTINGS || abort "Fresh bootstrap secure-settings grant failed"
-    pm grant --user 0 "$GKD_PACKAGE" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
-    cmd appops set --user 0 "$GKD_PACKAGE" android:foreground_service_special_use allow 2>/dev/null || true
     # Append only our service; retain every other accessibility service.
     # --brief may indent the component below human-readable service metadata.
     # Parse its first field, not column zero; allow bounded PackageManager settling.
@@ -68,6 +65,13 @@ if [ ! -f "$APP_FILES/store/store.json" ] && [ ! -f "$EXTERNAL_STORE" ]; then
         [ "$A11Y_LOOKUP_ATTEMPT" -ge 5 ] || sleep 1
     done
     case "$A11Y_SERVICE" in "$GKD_PACKAGE/"?*) ;; *) abort "Accessibility service lookup failed" ;; esac
+    # A failed read is not an empty service list. Abort before changing bootstrap state.
+    CURRENT_SERVICES=$(settings --user 0 get secure enabled_accessibility_services) ||
+        abort "Fresh bootstrap could not read the existing accessibility service list"
+    [ "$CURRENT_SERVICES" = null ] && CURRENT_SERVICES=
+    pm grant --user 0 "$GKD_PACKAGE" android.permission.WRITE_SECURE_SETTINGS || abort "Fresh bootstrap secure-settings grant failed"
+    pm grant --user 0 "$GKD_PACKAGE" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+    cmd appops set --user 0 "$GKD_PACKAGE" android:foreground_service_special_use allow 2>/dev/null || true
     mkdir -p "$APP_FILES"
     printf '1\n' > "$APP_FILES/module_bootstrap_v1"
     touch "$APP_FILES/.gkd"
@@ -75,8 +79,6 @@ if [ ! -f "$APP_FILES/store/store.json" ] && [ ! -f "$EXTERNAL_STORE" ]; then
     set_perm "$APP_FILES/module_bootstrap_v1" "$APP_UID" "$APP_UID" 0600
     set_perm "$APP_FILES/.gkd" "$APP_UID" "$APP_UID" 0600
     restorecon -R "$APP_FILES" 2>/dev/null || true
-    CURRENT_SERVICES=$(settings --user 0 get secure enabled_accessibility_services)
-    [ "$CURRENT_SERVICES" = null ] && CURRENT_SERVICES=
     case ":$CURRENT_SERVICES:" in
         *":$A11Y_SERVICE:"*) ;;
         *) settings --user 0 put secure enabled_accessibility_services "${CURRENT_SERVICES:+$CURRENT_SERVICES:}$A11Y_SERVICE" || abort "Fresh bootstrap accessibility setup failed" ;;
