@@ -51,10 +51,10 @@
 
 ## 开发与产物目录
 
-Android 工程直接位于仓库根目录。使用 JDK 21、Android SDK 和项目配置的 NDK／Gradle 环境；先构建 APK，再构建桥接和打包（详细环境与可选 ABI 参数见模块 README）：
+Gradle 工程入口和构建配置在 `gradle/`，源码模块仍在 `app/`、`hidden_api/`、`selector/`。Android Studio 打开 `gradle/`。使用 JDK 21、Android SDK 和项目配置的 NDK／Gradle 环境；先构建 APK，再构建桥接和打包（详细环境与可选 ABI 参数见模块 README）：
 
 ```powershell
-.\gradlew.bat :app:testGkdDebugUnitTest :app:lintGkdRelease :selector:jvmTest :app:assembleGkdRelease
+.\gradle\gradlew.bat :app:testGkdDebugUnitTest :app:lintGkdRelease :selector:jvmTest :app:assembleGkdRelease
 .\ksu-sukisu-module\scripts\build-global-bridge.ps1
 .\ksu-sukisu-module\scripts\package-ksu-module.ps1
 ```
@@ -65,6 +65,7 @@ Android 工程直接位于仓库根目录。使用 JDK 21、Android SDK 和项�
 
 ```text
 app/                    Android 应用
+gradle/                 构建入口、Gradle 配置及 Wrapper
 selector/               高级选择器
 hidden_api/             Android 隐藏 API 声明
 ksu-sukisu-module/      Root 保活与 Zygisk 全局桥接
@@ -77,7 +78,7 @@ local-assets/           私人备份与诊断证据（Git 忽略）
 
 ## 来源与许可
 
-本项目基于上游 [GKD](https://github.com/gkd-kit/gkd)，按仓库 [GPL-3.0 许可证](LICENSE) 分发；保留上游来源、许可证与规则作者元数据。选择器、订阅格式和基础使用方法可参考 [上游文档](https://gkd.li/guide/)。
+本项目基于上游 [GKD](https://github.com/gkd-kit/gkd)，按仓库 [GPL-3.0 许可证](docs/LICENSE) 分发；保留上游来源、许可证与规则作者元数据。选择器、订阅格式和基础使用方法可参考 [上游文档](https://gkd.li/guide/)。
 
 ## 上游界面示例
 

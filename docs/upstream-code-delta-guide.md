@@ -188,7 +188,7 @@ git diff --name-status "$base..HEAD"
 | --- | --- | --- | --- | --- |
 | `.gitattributes` | `CURRENT` 新增 | 仓库卫生 | 低 | 保留模块脚本 LF 规则 |
 | `.gitignore` | `CURRENT` 修改 | 仓库卫生 | 中 | 合并上游新增项，再保留 fork 本地目录规则 |
-| `CHANGELOG.md` | `CURRENT` 修改 | 文档 | 高 | 不整文件选 ours/theirs，按章节合并 |
+| `docs/CHANGELOG.md` | `CURRENT` 修改 | 文档 | 高 | 不整文件选 ours/theirs，按章节合并 |
 | `README.md` | `CURRENT` 修改 | 文档入口 | 高 | 以新上游 README 为底，重新插入 fork 章节 |
 | `HttpService.kt` | `CURRENT` 修改 | 生命周期修复 | 中 | 若上游未等价修复，保留显式 `stop()` |
 | `SnapshotPage.kt` | `CURRENT` 修改 | Bitmap 释放 | 中 | 检查新上游所有权后迁移释放语义 |
@@ -433,7 +433,7 @@ rawPicture/fallback Bitmap
 修改任何默认值时，必须同时搜索：
 
 ```powershell
-rg -n "GKD_[A-Z_]+" ksu-sukisu-module README.md CHANGELOG.md
+rg -n "GKD_[A-Z_]+" ksu-sukisu-module README.md docs/CHANGELOG.md
 ```
 
 ### 8.3 打包契约
@@ -1263,10 +1263,10 @@ git ls-files -o --exclude-standard
 按当前工程能力执行：
 
 ```powershell
-.\gradlew.bat selector:jvmTest
-.\gradlew.bat app:testGkdDebugUnitTest
-.\gradlew.bat app:assembleGkdDebug
-.\gradlew.bat app:assembleGkdRelease
+.\gradle\gradlew.bat selector:jvmTest
+.\gradle\gradlew.bat app:testGkdDebugUnitTest
+.\gradle\gradlew.bat app:assembleGkdDebug
+.\gradle\gradlew.bat app:assembleGkdRelease
 ```
 
 若任务名称随上游变化，先用 Gradle tasks 核对，不要在文档和脚本里继续硬编码失效名称。

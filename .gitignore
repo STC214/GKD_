@@ -12,6 +12,9 @@ local.properties
 /.cache
 /.kotlin
 /build
+/gradle/build/
+/gradle/.kotlin/
+/gradle/kotlin-js-store/
 /captures
 /kotlin-js-store
 
