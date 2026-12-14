@@ -51,10 +51,12 @@ fun initDetectorFolderPolicy() {
             if (state !is RootServiceState.Connected) return@collectLatest
             while (true) {
                 val packages = RootServiceClient.getDetectorFolderPackages()
-                detectorFolderScopeReadyFlow.value = packages != null
                 if (packages != null) {
                     // Retain confirmed exclusions on moves/read failures; never silently widen hooks.
                     detectorFolderPackagesFlow.update { it + packages }
+                }
+                detectorFolderScopeReadyFlow.value = packages != null
+                if (packages != null) {
                     LogUtils.d("Detector folder whitelist", "members=${detectorFolderPackagesFlow.value.size}")
                 }
                 delay(15_000L)

@@ -4,6 +4,8 @@ on:
   push:
     tags:
       - v*
+      # v2.0.3 is published with the locally verified APK and matching module ZIP.
+      - '!v2.0.3'
 
 jobs:
   build:
